@@ -1,0 +1,43 @@
+start 10:28:39 UTC
+
+
+  █ THRESHOLDS 
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 41340  68.636393/s
+    checks_succeeded...: 99.99% 41339 out of 41340
+    checks_failed......: 0.00%  1 out of 41340
+
+    ✓ register 201
+    ✓ login 200
+    ✓ POST /projects 201
+    ✗ GET /projects 200
+      ↳  99% — ✓ 12401 / ✗ 1
+    ✓ GET /projects/{id} 200
+    ✓ GET /projects/{id}/places 200
+    ✓ GET /auth/me 200
+
+    HTTP
+    http_req_duration..............: avg=228.34ms p(50)=102.03ms p(95)=899.87ms p(99)=1.32s max=1.8s
+      { expected_response:true }...: avg=228.34ms p(50)=102.03ms p(95)=899.88ms p(99)=1.32s max=1.8s
+    http_req_failed................: 0.00%  1 out of 41340
+    http_reqs......................: 41340  68.636393/s
+
+    EXECUTION
+    iteration_duration.............: avg=3.28s    p(50)=3.7s     p(95)=5.3s     p(99)=6.06s max=7.2s
+    iterations.....................: 4134   6.863639/s
+    vus............................: 1      min=0          max=30
+    vus_max........................: 30     min=30         max=30
+
+    NETWORK
+    data_received..................: 59 MB  98 kB/s
+    data_sent......................: 7.6 MB 13 kB/s
+
+
+
+end 10:38:43 UTC
