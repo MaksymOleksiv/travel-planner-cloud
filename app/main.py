@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.api.v1.router import router
+from app.core.cache import cache
 from app.core.database import engine
 
 app = FastAPI(title="Travel Planner API")
@@ -22,6 +23,12 @@ app.include_router(router)
 @app.get("/")
 def read_root() -> dict[str, str]:
     return {"service": "Travel Planner API", "status": "OK", "docs": "/docs"}
+
+
+@app.get("/cache/stats", tags=["health"])
+def cache_stats() -> dict:
+    """Hit/miss counters of THIS instance (each ECS task has its own cache)."""
+    return cache.stats()
 
 
 @app.get("/health", tags=["health"])

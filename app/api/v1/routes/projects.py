@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_artic_service, get_current_user, get_place_repo, get_project_repo
+from app.core.cache import cache
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.models.project import Project
@@ -20,9 +22,20 @@ async def list_projects(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
     project_repo: ProjectRepository = Depends(get_project_repo),
-) -> list[Project]:
+) -> list[Project] | list[dict]:
+    if not settings.CACHE_ENABLED:
+        return await project_repo.get_all(limit=limit, offset=offset)
+
+    # cache-aside: 1) look in cache  2) on miss read DB and store for TTL  3) return
+    key = f"projects:{limit}:{offset}"
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+
     projects = await project_repo.get_all(limit=limit, offset=offset)
-    return projects
+    data = [ProjectRead.model_validate(p).model_dump(mode="json") for p in projects]
+    cache.set(key, data)
+    return data
 
 
 @router.get("/{project_id}", response_model=ProjectRead)

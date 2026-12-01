@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 60
 
+    # Cache-aside for GET /projects (in-process, see app/core/cache.py)
+    CACHE_ENABLED: bool = True
+    CACHE_TTL_SECONDS: int = 30
+
     ARTIC_API_ENABLED: bool = True
     ARTIC_API_BASE_URL: str = "https://api.artic.edu/api/v1"
     ARTIC_API_TIMEOUT: int = 10

@@ -53,6 +53,23 @@ resource "aws_cloudwatch_metric_alarm" "no_healthy_hosts" {
   ok_actions          = [aws_sns_topic.alerts.arn]
 }
 
+# 3) High load: average CPU above 70% for 2 minutes in a row (Lab 2, task 4)
+resource "aws_cloudwatch_metric_alarm" "high_cpu" {
+  alarm_name          = "${local.name}-high-cpu"
+  alarm_description   = "Service CPU > 70% for 2 minutes"
+  namespace           = "AWS/ECS"
+  metric_name         = "CPUUtilization"
+  dimensions          = { ClusterName = aws_ecs_cluster.main.name, ServiceName = aws_ecs_service.app.name }
+  statistic           = "Average"
+  period              = 60
+  evaluation_periods  = 2
+  threshold           = 70
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
 # ---------- Dashboard ----------
 resource "aws_cloudwatch_dashboard" "main" {
   dashboard_name = local.name
@@ -106,6 +123,12 @@ resource "aws_cloudwatch_dashboard" "main" {
           period = 60
           view   = "timeSeries"
           yAxis  = { left = { min = 0, max = 100 } }
+          annotations = {
+            horizontal = [
+              { label = "scaling target", value = var.autoscaling_cpu_target },
+              { label = "alarm", value = 70, color = "#d62728" },
+            ]
+          }
           metrics = [
             ["AWS/ECS", "CPUUtilization", "ClusterName", aws_ecs_cluster.main.name, "ServiceName", aws_ecs_service.app.name, { label = "CPU" }],
             ["AWS/ECS", "MemoryUtilization", "ClusterName", aws_ecs_cluster.main.name, "ServiceName", aws_ecs_service.app.name, { label = "Memory" }],
@@ -114,6 +137,21 @@ resource "aws_cloudwatch_dashboard" "main" {
       },
       {
         type = "metric", x = 0, y = 12, width = 12, height = 6
+        properties = {
+          title  = "Instances: desired vs running"
+          region = var.aws_region
+          stat   = "Average"
+          period = 60
+          view   = "timeSeries"
+          yAxis  = { left = { min = 0, max = var.autoscaling_max + 1 } }
+          metrics = [
+            ["ECS/ContainerInsights", "DesiredTaskCount", "ClusterName", aws_ecs_cluster.main.name, "ServiceName", aws_ecs_service.app.name, { label = "desired" }],
+            ["ECS/ContainerInsights", "RunningTaskCount", "ClusterName", aws_ecs_cluster.main.name, "ServiceName", aws_ecs_service.app.name, { label = "running" }],
+          ]
+        }
+      },
+      {
+        type = "metric", x = 12, y = 12, width = 12, height = 6
         properties = {
           title  = "Healthy / unhealthy instances"
           region = var.aws_region
@@ -127,10 +165,14 @@ resource "aws_cloudwatch_dashboard" "main" {
         }
       },
       {
-        type = "alarm", x = 12, y = 12, width = 12, height = 6
+        type = "alarm", x = 0, y = 18, width = 24, height = 3
         properties = {
-          title  = "Alarms"
-          alarms = [aws_cloudwatch_metric_alarm.target_5xx.arn, aws_cloudwatch_metric_alarm.no_healthy_hosts.arn]
+          title = "Alarms"
+          alarms = [
+            aws_cloudwatch_metric_alarm.high_cpu.arn,
+            aws_cloudwatch_metric_alarm.target_5xx.arn,
+            aws_cloudwatch_metric_alarm.no_healthy_hosts.arn,
+          ]
         }
       },
     ]

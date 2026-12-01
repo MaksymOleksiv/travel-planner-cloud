@@ -57,3 +57,21 @@ variable "github_repo" {
   type        = string
   default     = "MaksymOleksiv@185097269/travel-planner-cloud@1468717792"
 }
+
+variable "autoscaling_min" {
+  description = "Minimum number of ECS tasks"
+  type        = number
+  default     = 1
+}
+
+variable "autoscaling_max" {
+  description = "Maximum number of ECS tasks (lab limit: 4)"
+  type        = number
+  default     = 3
+}
+
+variable "autoscaling_cpu_target" {
+  description = "Target average CPU utilization (%) for the service"
+  type        = number
+  default     = 60
+}
